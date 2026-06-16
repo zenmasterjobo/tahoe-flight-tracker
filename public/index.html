@@ -1,0 +1,1799 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TVL &middot; South Lake Tahoe Split Flap Board</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Oswald:wght@300;400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        /* Mid-century palette */
+        --cream: #efe6d1;
+        --sand: #d8c9a8;
+        --teal: #2f7d77;
+        --teal-deep: #1f5b56;
+        --orange: #c8643c;
+        --olive: #8a8a3f;
+        --olive-deep: #5f5f2c;
+        --brown: #6b4a2f;
+
+        /* Board */
+        --board-bg: #15110c;
+        --board-edge: #2a2118;
+        --tile-bg: #211a12;
+        --tile-bg-2: #1a140d;
+        --tile-text: #f0d49a;
+        --tile-amber: #e8b76a;
+        --seam: rgba(0, 0, 0, 0.6);
+
+        --page-bg-1: #cdbf9e;
+        --page-bg-2: #b9a87f;
+
+        --tile-size: clamp(20px, 2.6vw, 34px);
+        --tile-h: calc(var(--tile-size) * 1.5);
+        --tile-font: calc(var(--tile-size) * 1.05);
+        --radius: 4px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+      }
+
+      body {
+        font-family: "Oswald", "Helvetica Neue", Arial, sans-serif;
+        color: #2a2118;
+        background: radial-gradient(
+            120% 120% at 50% 0%,
+            var(--page-bg-1) 0%,
+            var(--page-bg-2) 70%,
+            #a8966c 100%
+          )
+          fixed;
+        min-height: 100%;
+        display: flex;
+        flex-direction: column;
+        letter-spacing: 0.02em;
+      }
+
+      /* ---------- Settings bar ---------- */
+      .settings {
+        background: linear-gradient(180deg, var(--teal) 0%, var(--teal-deep) 100%);
+        color: var(--cream);
+        border-bottom: 3px solid var(--orange);
+        box-shadow: 0 2px 14px rgba(0, 0, 0, 0.25);
+        position: sticky;
+        top: 0;
+        z-index: 40;
+      }
+
+      .settings-inner {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 10px 18px;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        flex-wrap: wrap;
+      }
+
+      .settings-title {
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .settings-title .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--orange);
+        box-shadow: 0 0 0 3px rgba(200, 100, 60, 0.25);
+      }
+
+      .settings-fields {
+        display: flex;
+        align-items: flex-end;
+        gap: 16px;
+        flex-wrap: wrap;
+        flex: 1;
+        transition: opacity 0.25s ease, max-height 0.3s ease;
+        overflow: hidden;
+      }
+
+      .settings.collapsed .settings-fields {
+        max-height: 0;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .field-group {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .field-group label {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        opacity: 0.85;
+      }
+
+      .field-group input {
+        font-family: "DM Mono", monospace;
+        font-size: 14px;
+        padding: 7px 10px;
+        border-radius: var(--radius);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        background: rgba(0, 0, 0, 0.18);
+        color: var(--cream);
+        width: 120px;
+        outline: none;
+      }
+
+      .field-group input:focus {
+        border-color: var(--orange);
+        background: rgba(0, 0, 0, 0.3);
+      }
+
+      .btn {
+        font-family: "Oswald", sans-serif;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        font-size: 13px;
+        padding: 8px 16px;
+        border-radius: var(--radius);
+        border: none;
+        cursor: pointer;
+        background: var(--orange);
+        color: var(--cream);
+        transition: filter 0.15s ease, transform 0.05s ease;
+      }
+
+      .btn:hover {
+        filter: brightness(1.08);
+      }
+      .btn:active {
+        transform: translateY(1px);
+      }
+
+      .btn.ghost {
+        background: rgba(255, 255, 255, 0.12);
+      }
+
+      .settings-status {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        margin-left: auto;
+      }
+
+      .updated {
+        opacity: 0.85;
+        text-transform: uppercase;
+        font-size: 11px;
+      }
+      .updated b {
+        font-family: "DM Mono", monospace;
+        font-weight: 500;
+        color: var(--cream);
+      }
+
+      .collapse-toggle {
+        background: rgba(0, 0, 0, 0.18);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: var(--cream);
+        border-radius: var(--radius);
+        cursor: pointer;
+        font-family: "Oswald", sans-serif;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        font-size: 11px;
+        padding: 6px 12px;
+      }
+
+      /* ---------- Stage / board ---------- */
+      .stage {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+        padding: 26px clamp(12px, 3vw, 40px) 40px;
+      }
+
+      .board {
+        width: 100%;
+        max-width: 1500px;
+        background: linear-gradient(180deg, #1c160f 0%, var(--board-bg) 100%);
+        border-radius: 14px;
+        border: 1px solid #000;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45),
+          inset 0 0 0 8px var(--board-edge), inset 0 0 60px rgba(0, 0, 0, 0.6);
+        padding: clamp(16px, 2.4vw, 30px);
+        position: relative;
+      }
+
+      .board-header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 4px 6px 18px;
+        border-bottom: 2px solid rgba(232, 183, 106, 0.18);
+        margin-bottom: 18px;
+        flex-wrap: wrap;
+      }
+
+      .board-title {
+        color: var(--tile-amber);
+        text-transform: uppercase;
+        letter-spacing: 0.22em;
+        font-weight: 500;
+        font-size: clamp(15px, 2.1vw, 24px);
+      }
+      .board-title span {
+        color: var(--cream);
+        opacity: 0.6;
+        font-weight: 300;
+        letter-spacing: 0.14em;
+        font-size: 0.7em;
+        display: block;
+        margin-top: 3px;
+      }
+
+      .board-controls {
+        display: flex;
+        align-items: center;
+        gap: clamp(12px, 2vw, 22px);
+      }
+
+      .board-clock {
+        font-family: "DM Mono", monospace;
+        color: var(--tile-text);
+        font-size: clamp(18px, 2.6vw, 30px);
+        letter-spacing: 0.1em;
+      }
+
+      .refresh-group {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .ago {
+        font-family: "DM Mono", monospace;
+        font-size: 12px;
+        letter-spacing: 0.06em;
+        color: rgba(240, 230, 209, 0.6);
+        white-space: nowrap;
+      }
+      .ago.stale {
+        color: var(--orange);
+      }
+
+      .refresh-btn {
+        background: var(--teal);
+        white-space: nowrap;
+      }
+      .refresh-btn:hover {
+        filter: brightness(1.1);
+      }
+      .refresh-btn:disabled {
+        opacity: 0.55;
+        cursor: default;
+        filter: none;
+      }
+
+      .halves {
+        display: flex;
+        gap: clamp(16px, 3vw, 44px);
+      }
+
+      .half {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .half-label {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.28em;
+        font-weight: 600;
+        font-size: clamp(13px, 1.8vw, 19px);
+        margin-bottom: 14px;
+      }
+      .half.arrivals .half-label {
+        color: var(--teal);
+      }
+      .half.departures .half-label {
+        color: var(--orange);
+      }
+      .half-label::after {
+        content: "";
+        flex: 1;
+        height: 2px;
+        background: currentColor;
+        opacity: 0.35;
+      }
+
+      .col-head {
+        display: grid;
+        gap: clamp(6px, 1vw, 14px);
+        padding: 0 6px 8px;
+        font-size: 10px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(240, 230, 209, 0.45);
+      }
+
+      .frows {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .col-head,
+      .frow {
+        grid-template-columns: minmax(0, 7fr) minmax(0, 4fr) minmax(0, 5fr) minmax(
+            0,
+            3.4fr
+          );
+        align-items: center;
+      }
+
+      .frow {
+        display: grid;
+        gap: clamp(6px, 1vw, 14px);
+        padding: 7px 6px;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: background 0.15s ease;
+      }
+      .frow:hover {
+        background: rgba(232, 183, 106, 0.07);
+      }
+
+      .field {
+        display: flex;
+        gap: 3px;
+        perspective: 320px;
+      }
+      .field.right {
+        justify-content: flex-start;
+      }
+
+      /* ---------- Split-flap tile ---------- */
+      .tile {
+        position: relative;
+        width: var(--tile-size);
+        height: var(--tile-h);
+        background: linear-gradient(
+          180deg,
+          var(--tile-bg) 0%,
+          var(--tile-bg) 49.5%,
+          #0c0905 50%,
+          var(--tile-bg-2) 50.5%,
+          var(--tile-bg-2) 100%
+        );
+        color: var(--tile-text);
+        border-radius: var(--radius);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: "DM Mono", monospace;
+        font-size: var(--tile-font);
+        font-weight: 500;
+        line-height: 1;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05),
+          inset 0 -2px 4px rgba(0, 0, 0, 0.6), 0 1px 2px rgba(0, 0, 0, 0.5);
+        transform-origin: center center;
+        overflow: hidden;
+        text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6);
+      }
+
+      .tile::after {
+        /* center seam */
+        content: "";
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        height: 1px;
+        background: var(--seam);
+        transform: translateY(-0.5px);
+        pointer-events: none;
+      }
+
+      .tile.flap {
+        animation: flap 65ms ease-out;
+      }
+
+      @keyframes flap {
+        0% {
+          transform: translateY(-2px) rotateX(38deg) scaleY(0.92);
+          filter: brightness(1.45);
+        }
+        100% {
+          transform: none;
+          filter: none;
+        }
+      }
+
+      /* ---------- Status pill ---------- */
+      .status {
+        display: flex;
+        justify-content: flex-start;
+      }
+      .pill {
+        font-size: clamp(9px, 1vw, 12px);
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        font-weight: 500;
+        padding: 4px 9px;
+        border-radius: 999px;
+        white-space: nowrap;
+        background: rgba(255, 255, 255, 0.08);
+        color: var(--cream);
+        border: 1px solid transparent;
+      }
+      .pill.ontime {
+        background: rgba(47, 125, 119, 0.22);
+        color: #6fd0c6;
+        border-color: rgba(47, 125, 119, 0.5);
+      }
+      .pill.delayed {
+        background: rgba(200, 150, 50, 0.2);
+        color: #e8b76a;
+        border-color: rgba(200, 150, 50, 0.5);
+      }
+      .pill.active {
+        background: rgba(90, 130, 200, 0.2);
+        color: #9bb8e8;
+        border-color: rgba(90, 130, 200, 0.5);
+      }
+      .pill.cancelled {
+        background: rgba(200, 70, 60, 0.22);
+        color: #e88a7d;
+        border-color: rgba(200, 70, 60, 0.5);
+      }
+      .pill.diverted {
+        background: rgba(200, 100, 60, 0.22);
+        color: #e8a06a;
+        border-color: rgba(200, 100, 60, 0.5);
+      }
+      .pill.enroute {
+        background: rgba(138, 138, 63, 0.22);
+        color: #cdca7a;
+        border-color: rgba(138, 138, 63, 0.55);
+      }
+      .pill.scheduled {
+        background: rgba(240, 230, 209, 0.1);
+        color: #cdbf9e;
+        border-color: rgba(240, 230, 209, 0.25);
+      }
+
+      /* ---------- Empty / notice ---------- */
+      .empty {
+        color: rgba(240, 230, 209, 0.4);
+        font-family: "DM Mono", monospace;
+        text-transform: uppercase;
+        letter-spacing: 0.18em;
+        font-size: 13px;
+        padding: 22px 6px;
+        text-align: center;
+      }
+
+      .notice {
+        margin: 0 auto 0;
+        max-width: 1500px;
+        background: rgba(200, 100, 60, 0.16);
+        border: 1px solid rgba(200, 100, 60, 0.5);
+        color: #f0d4c2;
+        border-radius: 8px;
+        padding: 12px 18px;
+        font-size: 13px;
+        letter-spacing: 0.04em;
+        display: none;
+      }
+      .notice.show {
+        display: block;
+      }
+      .notice.banner {
+        margin-bottom: 18px;
+      }
+
+      /* ---------- Selected row highlight ---------- */
+      .half.departures .frow.selected {
+        background: rgba(200, 100, 60, 0.16);
+        box-shadow: inset 0 0 0 1px rgba(200, 100, 60, 0.45);
+      }
+      .half.departures .frow.selected:hover {
+        background: rgba(200, 100, 60, 0.2);
+      }
+      .half.arrivals .frow.selected {
+        background: rgba(47, 125, 119, 0.18);
+        box-shadow: inset 0 0 0 1px rgba(47, 125, 119, 0.5);
+      }
+      .half.arrivals .frow.selected:hover {
+        background: rgba(47, 125, 119, 0.24);
+      }
+
+      /* ---------- Inline detail panel ---------- */
+      .detail {
+        position: relative;
+        margin-top: 22px;
+        color: var(--cream);
+        display: none;
+        /* Accent follows the side: orange for departures, teal for arrivals. */
+        --accent: var(--orange);
+        --accent-line: rgba(200, 100, 60, 0.4);
+      }
+      .detail.arr {
+        --accent: var(--teal);
+        --accent-line: rgba(47, 125, 119, 0.5);
+      }
+      .detail.open {
+        display: block;
+        animation: detailIn 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+      }
+      @keyframes detailIn {
+        from {
+          opacity: 0;
+          transform: translateY(-10px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      .detail-caret {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        width: 0;
+        height: 0;
+        border-left: 13px solid transparent;
+        border-right: 13px solid transparent;
+        border-bottom: 13px solid var(--accent);
+        transform: translate(-50%, -100%);
+        transition: left 0.3s ease;
+      }
+
+      .detail-inner {
+        border: 1px solid var(--accent-line);
+        border-top: 3px solid var(--accent);
+        border-radius: 10px;
+        background: linear-gradient(180deg, #221a12 0%, #19130d 100%);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04),
+          0 10px 30px rgba(0, 0, 0, 0.4);
+        padding: 16px 20px 20px;
+      }
+
+      .detail-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        border-bottom: 1px solid rgba(232, 183, 106, 0.18);
+        padding-bottom: 12px;
+        margin-bottom: 16px;
+      }
+      .detail-head h2 {
+        margin: 0;
+        font-family: "DM Mono", monospace;
+        font-size: 24px;
+        letter-spacing: 0.06em;
+        color: var(--tile-amber);
+      }
+      .detail-head .sub {
+        margin-top: 4px;
+        font-size: 12px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        opacity: 0.7;
+      }
+      .detail-close {
+        background: rgba(255, 255, 255, 0.1);
+        border: none;
+        color: var(--cream);
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        font-size: 19px;
+        line-height: 1;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+      .detail-close:hover {
+        background: var(--accent);
+      }
+
+      .detail-body {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 22px 28px;
+        align-items: start;
+      }
+
+      .route {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .route .ap {
+        min-width: 0;
+      }
+      .route .code {
+        font-family: "DM Mono", monospace;
+        font-size: 28px;
+        color: var(--tile-text);
+        letter-spacing: 0.04em;
+      }
+      .route .name {
+        font-size: 12px;
+        opacity: 0.7;
+        margin-top: 2px;
+        line-height: 1.3;
+      }
+      .route .arrow {
+        color: var(--accent);
+        font-size: 20px;
+        line-height: 1;
+        margin: 2px 0;
+      }
+
+      .detail-section h3 {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.18em;
+        color: var(--accent);
+        margin: 0 0 10px;
+        font-weight: 600;
+      }
+      .kv {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px 16px;
+      }
+      .kv .k {
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        opacity: 0.55;
+      }
+      .kv .v {
+        font-family: "DM Mono", monospace;
+        font-size: 15px;
+        color: var(--cream);
+        margin-top: 2px;
+      }
+      .kv .cell {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      .actype-desc {
+        font-family: "Oswald", sans-serif;
+        font-size: 12px;
+        line-height: 1.35;
+        color: var(--sand);
+        opacity: 0.85;
+        margin-top: 5px;
+      }
+
+      .live {
+        background: rgba(47, 125, 119, 0.12);
+        border: 1px solid rgba(47, 125, 119, 0.4);
+        border-radius: 8px;
+        padding: 12px 14px;
+      }
+      .live h3 {
+        color: #6fd0c6;
+      }
+      .live .pulse {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #6fd0c6;
+        margin-right: 7px;
+        animation: pulse 1.6s infinite;
+        vertical-align: middle;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.25;
+        }
+      }
+
+      .detail-loading {
+        grid-column: 1 / -1;
+        font-size: 12px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        opacity: 0.6;
+        padding: 2px 0;
+      }
+
+      @media (max-width: 720px) {
+        .halves {
+          flex-direction: column;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Settings bar -->
+    <header class="settings" id="settings">
+      <div class="settings-inner">
+        <div class="settings-title">
+          <span class="dot"></span> Departures Board
+        </div>
+
+        <div class="settings-fields" id="settingsFields">
+          <div class="field-group">
+            <label for="airport">Airport ICAO</label>
+            <input id="airport" type="text" value="KTVL" maxlength="4" spellcheck="false" />
+          </div>
+          <button class="btn" id="applyBtn">Apply</button>
+        </div>
+
+        <div class="settings-status">
+          <span class="updated">Updated&nbsp;<b id="updated">--:--:--</b></span>
+          <button class="collapse-toggle" id="collapseBtn">Hide</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="notice" id="notice"></div>
+
+    <!-- Board -->
+    <main class="stage">
+      <section class="board">
+        <div class="board-header">
+          <div class="board-title">
+            <span id="airportName">South Lake Tahoe</span>
+            <span id="airportCodeLabel">KTVL &middot; Departures &amp; Arrivals</span>
+          </div>
+          <div class="board-controls">
+            <div class="board-clock" id="clock">--:--</div>
+            <div class="refresh-group">
+              <span class="ago" id="ago">never updated</span>
+              <button class="btn refresh-btn" id="refreshBtn">Refresh</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="halves">
+          <div class="half arrivals">
+            <div class="half-label">Arrivals</div>
+            <div class="col-head">
+              <div>Flight</div>
+              <div>From</div>
+              <div>Time</div>
+              <div>Status</div>
+            </div>
+            <div class="frows" id="arrivals"></div>
+            <div class="empty" id="arrivalsEmpty" style="display: none">
+              No arrivals scheduled
+            </div>
+          </div>
+
+          <div class="half departures">
+            <div class="half-label">Departures</div>
+            <div class="col-head">
+              <div>Flight</div>
+              <div>To</div>
+              <div>Time</div>
+              <div>Status</div>
+            </div>
+            <div class="frows" id="departures"></div>
+            <div class="empty" id="departuresEmpty" style="display: none">
+              No departures scheduled
+            </div>
+          </div>
+        </div>
+        <!-- Inline detail panel (expands into the space below the board) -->
+        <div class="detail" id="detail">
+          <span class="detail-caret" id="detailCaret"></span>
+          <div class="detail-inner">
+            <div class="detail-head">
+              <div>
+                <h2 id="detailFlight">----</h2>
+                <div class="sub" id="detailOperator"></div>
+              </div>
+              <button class="detail-close" id="detailClose" aria-label="Close">
+                &times;
+              </button>
+            </div>
+            <div class="detail-body" id="detailBody"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      "use strict";
+
+      // ---------- Split-flap character set ----------
+      const CHARS = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:-./";
+      const charIndex = (c) => {
+        const i = CHARS.indexOf((c || " ").toUpperCase());
+        return i < 0 ? 0 : i;
+      };
+
+      const FLIP_MS = 55; // per-character step
+      const STAGGER_MS = 32; // delay between adjacent tiles in a field
+      const ROW_STAGGER_MS = 70; // extra delay per row so updates ripple down
+
+      // ---------- Aircraft type descriptions (ICAO type designators) ----------
+      // AeroAPI returns aircraft_type as an ICAO code (e.g. "CL35"). These give a
+      // short plain-English description, weighted toward the GA singles, twins,
+      // turboprops, and business jets you'd actually see at a field like TVL.
+      const AIRCRAFT_TYPES = {
+        // Single-engine piston
+        C150: "Cessna 150 - two-seat single-engine piston trainer",
+        C152: "Cessna 152 - two-seat single-engine piston trainer",
+        C162: "Cessna 162 Skycatcher - light-sport two-seater",
+        C172: "Cessna 172 Skyhawk - four-seat single-engine piston",
+        C77R: "Cessna 177 Cardinal - single-engine piston",
+        C182: "Cessna 182 Skylane - single-engine piston",
+        C206: "Cessna 206 Stationair - single-engine piston utility",
+        C210: "Cessna 210 Centurion - high-performance single piston",
+        P28A: "Piper PA-28 Cherokee/Archer - single-engine piston",
+        P28R: "Piper PA-28R Arrow - retractable single-engine piston",
+        PA32: "Piper PA-32 Saratoga/Cherokee Six - single piston",
+        P32R: "Piper Saratoga SP - retractable single piston",
+        PA46: "Piper PA-46 Malibu/Mirage - pressurized single piston",
+        M20P: "Mooney M20 - high-performance single-engine piston",
+        M20T: "Mooney M20 (turbo) - high-performance single piston",
+        SR20: "Cirrus SR20 - composite single-engine piston",
+        SR22: "Cirrus SR22 - high-performance single piston (with parachute)",
+        S22T: "Cirrus SR22T - turbocharged single piston",
+        BE33: "Beechcraft Bonanza 33 - single-engine piston",
+        BE35: "Beechcraft V-tail Bonanza - single-engine piston",
+        BE36: "Beechcraft Bonanza A36 - single-engine piston",
+        DA40: "Diamond DA40 - composite single-engine piston",
+        DA20: "Diamond DA20 - two-seat composite trainer",
+        AA5: "Grumman American AA-5 - single-engine piston",
+        RV7: "Van's RV-7 - experimental two-seat sport plane",
+        RV10: "Van's RV-10 - experimental four-seat single piston",
+        // Single-engine turboprop
+        PC12: "Pilatus PC-12 - single-engine turboprop (popular owner-flown)",
+        TBM7: "Daher/Socata TBM 700 - fast single-engine turboprop",
+        TBM8: "Daher TBM 850 - fast single-engine turboprop",
+        TBM9: "Daher TBM 900-series - fast single-engine turboprop",
+        C208: "Cessna 208 Caravan - single-engine turboprop utility",
+        P46T: "Piper M500/M600 - single-engine turboprop",
+        EPIC: "Epic E1000 - high-speed single-engine turboprop",
+        // Multi-engine piston
+        BE58: "Beechcraft Baron 58 - twin-engine piston",
+        BE55: "Beechcraft Baron 55 - twin-engine piston",
+        BE76: "Beechcraft Duchess - twin-engine piston trainer",
+        PA34: "Piper Seneca - twin-engine piston",
+        PA44: "Piper Seminole - twin-engine piston trainer",
+        C310: "Cessna 310 - twin-engine piston",
+        C340: "Cessna 340 - pressurized twin piston",
+        C414: "Cessna 414 - cabin-class twin piston",
+        C421: "Cessna 421 Golden Eagle - pressurized twin piston",
+        // Multi-engine turboprop
+        BE20: "Beechcraft King Air 200 - twin-engine turboprop",
+        B350: "Beechcraft King Air 350 - twin-engine turboprop",
+        BE9L: "Beechcraft King Air 90 - twin-engine turboprop",
+        C90: "Beechcraft King Air C90 - twin-engine turboprop",
+        DHC6: "De Havilland Twin Otter - twin turboprop utility",
+        PAY2: "Piper Cheyenne - twin-engine turboprop",
+        // Very light / light business jets
+        C510: "Cessna Citation Mustang - very light jet",
+        C525: "Cessna CitationJet CJ1 - light business jet",
+        C25A: "Cessna Citation CJ2 - light business jet",
+        C25B: "Cessna Citation CJ3 - light business jet",
+        C25C: "Cessna Citation CJ4 - light business jet",
+        C25M: "Cessna Citation M2 - light business jet",
+        C550: "Cessna Citation II - light business jet",
+        C560: "Cessna Citation V/Encore - light business jet",
+        E50P: "Embraer Phenom 100 - very light jet",
+        E55P: "Embraer Phenom 300 - light business jet (best-selling)",
+        LJ31: "Learjet 31 - light business jet",
+        LJ35: "Learjet 35 - light business jet",
+        LJ45: "Learjet 45 - light business jet",
+        LJ60: "Learjet 60 - midsize business jet",
+        LJ75: "Learjet 75 - light business jet",
+        BE40: "Beechjet/Hawker 400 - light business jet",
+        HA4T: "Honda HondaJet - very light jet (over-wing engines)",
+        EA50: "Eclipse 500 - very light jet",
+        PC24: "Pilatus PC-24 - light twinjet (short/rough-field capable)",
+        // Midsize / super-midsize business jets
+        C56X: "Cessna Citation Excel/XLS - midsize business jet",
+        C680: "Cessna Citation Sovereign - midsize business jet",
+        C68A: "Cessna Citation Latitude - midsize business jet",
+        C700: "Cessna Citation Longitude - super-midsize business jet",
+        C750: "Cessna Citation X - super-midsize, very fast business jet",
+        CL30: "Bombardier Challenger 300 - super-midsize business jet",
+        CL35: "Bombardier Challenger 350 - super-midsize business jet",
+        CL60: "Bombardier Challenger 600/650 - large business jet",
+        GALX: "Gulfstream G200 (Galaxy) - super-midsize business jet",
+        G280: "Gulfstream G280 - super-midsize business jet",
+        G150: "Gulfstream G150 - midsize business jet",
+        H25B: "Hawker 800/850XP - midsize business jet",
+        F2TH: "Dassault Falcon 2000 - large business jet",
+        // Large-cabin / long-range business jets
+        GLF4: "Gulfstream IV/G450 - large long-range business jet",
+        GLF5: "Gulfstream V/G550 - large long-range business jet",
+        GLF6: "Gulfstream G650 - ultra-long-range business jet",
+        GLEX: "Bombardier Global Express - ultra-long-range business jet",
+        GL7T: "Bombardier Global 7500 - ultra-long-range flagship jet",
+        FA7X: "Dassault Falcon 7X - long-range trijet",
+        F900: "Dassault Falcon 900 - long-range trijet",
+        // Helicopters
+        R44: "Robinson R44 - light piston helicopter",
+        R66: "Robinson R66 - light turbine helicopter",
+        AS50: "Airbus AS350 Ecureuil - single-turbine helicopter",
+        EC30: "Airbus H130 - single-turbine helicopter",
+        B06: "Bell 206 JetRanger - light turbine helicopter",
+        B407: "Bell 407 - light turbine helicopter",
+        S76: "Sikorsky S-76 - twin-turbine helicopter",
+        // Airliners (for larger airports)
+        B738: "Boeing 737-800 - narrow-body airliner",
+        B739: "Boeing 737-900 - narrow-body airliner",
+        A320: "Airbus A320 - narrow-body airliner",
+        A319: "Airbus A319 - narrow-body airliner",
+        A321: "Airbus A321 - narrow-body airliner",
+        E75L: "Embraer E175 - regional jet",
+        CRJ7: "Bombardier CRJ700 - regional jet",
+        CRJ9: "Bombardier CRJ900 - regional jet",
+        DH8D: "Bombardier Dash 8 Q400 - regional turboprop",
+        E145: "Embraer ERJ-145 - regional jet",
+      };
+
+      function aircraftDescription(code) {
+        if (!code) return null;
+        return AIRCRAFT_TYPES[String(code).toUpperCase().trim()] || null;
+      }
+
+      /**
+       * A Field is a fixed-width row of split-flap tiles.
+       *
+       * set(value, force, baseDelay):
+       *   - force=false -> only tiles whose target char changed flip (used when
+       *     a brand-new row first appears).
+       *   - force=true  -> every tile flutters a short, fixed number of steps and
+       *     lands on its target, even if unchanged. This makes the whole board
+       *     "activate" on each poll. baseDelay ripples the effect down the board.
+       */
+      class Field {
+        constructor(width) {
+          this.el = document.createElement("div");
+          this.el.className = "field";
+          this.width = width;
+          this.tiles = [];
+          for (let i = 0; i < width; i++) {
+            const t = document.createElement("div");
+            t.className = "tile";
+            t.textContent = " ";
+            this.el.appendChild(t);
+            this.tiles.push({ el: t, char: " ", timer: null });
+          }
+        }
+
+        set(value, force, baseDelay) {
+          baseDelay = baseDelay || 0;
+          const v = (value == null ? "" : String(value))
+            .toUpperCase()
+            .padEnd(this.width, " ")
+            .slice(0, this.width);
+          for (let i = 0; i < this.width; i++) {
+            let target = v[i];
+            if (CHARS.indexOf(target) < 0) target = " ";
+            if (force) {
+              this.flip(i, target, true, baseDelay);
+            } else if (this.tiles[i].char !== target) {
+              this.flip(i, target, false, baseDelay);
+            }
+          }
+        }
+
+        flip(i, target, force, baseDelay) {
+          const tile = this.tiles[i];
+          if (tile.timer) {
+            clearInterval(tile.timer);
+            tile.timer = null;
+          }
+          const targetIdx = charIndex(target);
+
+          let startIdx;
+          if (force) {
+            // Jump back a fixed-ish number of steps so the tile flutters and
+            // still lands on the correct character regardless of its prior value.
+            const steps = 10 + Math.floor(Math.random() * 8);
+            startIdx = (targetIdx - steps + CHARS.length * 4) % CHARS.length;
+            tile.char = CHARS[startIdx];
+            tile.el.textContent = CHARS[startIdx];
+          } else {
+            startIdx = charIndex(tile.char);
+          }
+
+          const run = () => {
+            let cur = startIdx;
+            tile.timer = setInterval(() => {
+              cur = (cur + 1) % CHARS.length;
+              tile.el.textContent = CHARS[cur];
+              tile.el.classList.remove("flap");
+              void tile.el.offsetWidth; // restart animation
+              tile.el.classList.add("flap");
+              if (cur === targetIdx) {
+                clearInterval(tile.timer);
+                tile.timer = null;
+                tile.char = target;
+              }
+            }, FLIP_MS);
+          };
+
+          const delay = baseDelay + i * STAGGER_MS;
+          if (delay > 0) setTimeout(run, delay);
+          else run();
+        }
+      }
+
+      // ---------- DOM refs ----------
+      const els = {
+        settings: document.getElementById("settings"),
+        collapseBtn: document.getElementById("collapseBtn"),
+        applyBtn: document.getElementById("applyBtn"),
+        airport: document.getElementById("airport"),
+        updated: document.getElementById("updated"),
+        ago: document.getElementById("ago"),
+        refreshBtn: document.getElementById("refreshBtn"),
+        notice: document.getElementById("notice"),
+        clock: document.getElementById("clock"),
+        airportName: document.getElementById("airportName"),
+        airportCodeLabel: document.getElementById("airportCodeLabel"),
+        arrivals: document.getElementById("arrivals"),
+        departures: document.getElementById("departures"),
+        arrivalsEmpty: document.getElementById("arrivalsEmpty"),
+        departuresEmpty: document.getElementById("departuresEmpty"),
+        detail: document.getElementById("detail"),
+        detailCaret: document.getElementById("detailCaret"),
+        detailClose: document.getElementById("detailClose"),
+        detailFlight: document.getElementById("detailFlight"),
+        detailOperator: document.getElementById("detailOperator"),
+        detailBody: document.getElementById("detailBody"),
+      };
+
+      // ---------- Settings ----------
+      const DEFAULTS = { airport: "KTVL" };
+      function loadSettings() {
+        let s = {};
+        try {
+          s = JSON.parse(localStorage.getItem("tvl-board") || "{}");
+        } catch {}
+        return {
+          airport: (s.airport || DEFAULTS.airport).toUpperCase(),
+        };
+      }
+      function saveSettings(s) {
+        localStorage.setItem("tvl-board", JSON.stringify(s));
+      }
+      let settings = loadSettings();
+      els.airport.value = settings.airport;
+      els.airportCodeLabel.innerHTML =
+        settings.airport + " &middot; Departures &amp; Arrivals";
+
+      // ---------- Field widths ----------
+      const W = { flight: 7, place: 4, time: 5 };
+
+      // ---------- Helpers ----------
+      const FIELD_WIDTHS = W;
+      const flightCache = new Map(); // fa_flight_id -> { raw, kind }
+      const airportInfoCache = new Map(); // code -> Promise<airport info | null>
+
+      // Fetch static airport info (state/country) once per code, then cache it.
+      function getAirportInfo(code) {
+        if (!code) return Promise.resolve(null);
+        if (airportInfoCache.has(code)) return airportInfoCache.get(code);
+        const p = (async () => {
+          try {
+            const r = await fetch("/api/airport/" + encodeURIComponent(code));
+            if (!r.ok) return null;
+            return await r.json();
+          } catch {
+            return null;
+          }
+        })();
+        airportInfoCache.set(code, p);
+        return p;
+      }
+
+      function formatRegion(info, fallbackCity) {
+        const city = (info && info.city) || fallbackCity || "";
+        const region = (info && (info.state || info.country_code)) || "";
+        return [city, region].filter(Boolean).join(", ");
+      }
+
+      function loadAirportLocation(ap, elId) {
+        if (!ap) return;
+        const code = ap.code_icao || ap.code || ap.code_iata;
+        if (!code) return;
+        getAirportInfo(code).then((info) => {
+          const el = document.getElementById(elId);
+          if (!el || !detailOpen || !info) return;
+          const txt = formatRegion(info, ap.city);
+          if (txt) el.textContent = txt;
+        });
+      }
+
+      function esc(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        }[c]));
+      }
+
+      function fmtTime(iso) {
+        if (!iso) return "--:--";
+        const d = new Date(iso);
+        if (isNaN(d)) return "--:--";
+        return d.toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        });
+      }
+
+      function fmtDateTime(iso) {
+        if (!iso) return "--";
+        const d = new Date(iso);
+        if (isNaN(d)) return "--";
+        return d.toLocaleString([], {
+          month: "short",
+          day: "numeric",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        });
+      }
+
+      function airportCode(ap) {
+        if (!ap) return "----";
+        return (
+          ap.code_iata || ap.code_lid || ap.code || ap.code_icao || "----"
+        );
+      }
+
+      function ident(f) {
+        return f.ident_iata || f.ident_icao || f.ident || "----";
+      }
+
+      function pickTime(f, kind) {
+        if (kind === "arr") {
+          return (
+            f.actual_in ||
+            f.estimated_in ||
+            f.scheduled_in ||
+            f.actual_on ||
+            f.estimated_on ||
+            f.scheduled_on
+          );
+        }
+        return (
+          f.actual_out ||
+          f.estimated_out ||
+          f.scheduled_out ||
+          f.actual_off ||
+          f.estimated_off ||
+          f.scheduled_off
+        );
+      }
+
+      function deriveStatus(f, kind) {
+        if (f.cancelled) return { text: "CANCELLED", cls: "cancelled" };
+        if (f.diverted) return { text: "DIVERTED", cls: "diverted" };
+
+        const arrived = f.actual_in || f.actual_on;
+        const departed = f.actual_out || f.actual_off;
+
+        if (kind === "arr") {
+          if (arrived) return { text: "LANDED", cls: "active" };
+          if (departed) return { text: "EN ROUTE", cls: "enroute" };
+        } else {
+          if (arrived) return { text: "ARRIVED", cls: "active" };
+          if (departed) return { text: "DEPARTED", cls: "active" };
+        }
+
+        const sched =
+          kind === "arr"
+            ? f.scheduled_in || f.scheduled_on
+            : f.scheduled_out || f.scheduled_off;
+        const est =
+          kind === "arr"
+            ? f.estimated_in || f.estimated_on
+            : f.estimated_out || f.estimated_off;
+        if (sched && est) {
+          const diff = (new Date(est) - new Date(sched)) / 60000;
+          if (diff >= 10) return { text: "DELAYED", cls: "delayed" };
+          if (diff <= -5) return { text: "EARLY", cls: "ontime" };
+        }
+        return { text: "SCHEDULED", cls: "scheduled" };
+      }
+
+      function rowFromFlight(f, kind) {
+        const id = f.fa_flight_id || ident(f);
+        flightCache.set(id, { raw: f, kind });
+        return {
+          id,
+          flight: ident(f),
+          place:
+            kind === "arr"
+              ? airportCode(f.origin)
+              : airportCode(f.destination),
+          time: fmtTime(pickTime(f, kind)),
+          status: deriveStatus(f, kind),
+        };
+      }
+
+      const GRACE_MS = 5 * 60 * 1000; // treat just-passed times as still "now"
+
+      // Last N completed flights, the most recent ones (closest to now).
+      function recentCompleted(list, kind, n) {
+        return [...list]
+          .filter((f) => pickTime(f, kind))
+          .sort(
+            (a, b) => new Date(pickTime(b, kind)) - new Date(pickTime(a, kind))
+          )
+          .slice(0, n);
+      }
+
+      // Next N genuinely upcoming flights. The scheduled list can include
+      // flights whose time is already well in the past (e.g. delayed, or the
+      // start of the API's window), so filter those out before taking the
+      // soonest ones.
+      function nextScheduled(list, kind, n) {
+        const cutoff = Date.now() - GRACE_MS;
+        return [...list]
+          .filter((f) => {
+            const t = pickTime(f, kind);
+            return t && new Date(t).getTime() >= cutoff;
+          })
+          .sort(
+            (a, b) => new Date(pickTime(a, kind)) - new Date(pickTime(b, kind))
+          )
+          .slice(0, n);
+      }
+
+      function buildRows(data, kind) {
+        const completed =
+          kind === "arr" ? data.arrivals || [] : data.departures || [];
+        const scheduled =
+          kind === "arr"
+            ? data.scheduled_arrivals || []
+            : data.scheduled_departures || [];
+
+        // Last 3 that already landed/departed + next 3 still to come.
+        const merged = [
+          ...recentCompleted(completed, kind, 3),
+          ...nextScheduled(scheduled, kind, 3),
+        ];
+
+        // Dedupe, then order the whole board chronologically so times always
+        // read top-to-bottom (recent past first, upcoming below).
+        const seen = new Set();
+        const uniq = [];
+        for (const f of merged) {
+          const id = f.fa_flight_id || ident(f);
+          if (seen.has(id)) continue;
+          seen.add(id);
+          uniq.push(f);
+        }
+        uniq.sort(
+          (a, b) =>
+            new Date(pickTime(a, kind) || 0) - new Date(pickTime(b, kind) || 0)
+        );
+
+        return uniq.slice(0, 6).map((f) => rowFromFlight(f, kind));
+      }
+
+      // ---------- Row rendering / reconciliation ----------
+      function createRow(id, kind) {
+        const row = document.createElement("div");
+        row.className = "frow";
+        row.dataset.id = id;
+        row.dataset.kind = kind;
+
+        const flightField = new Field(FIELD_WIDTHS.flight);
+        const placeField = new Field(FIELD_WIDTHS.place);
+        const timeField = new Field(FIELD_WIDTHS.time);
+
+        const status = document.createElement("div");
+        status.className = "status";
+        const pill = document.createElement("span");
+        pill.className = "pill";
+        status.appendChild(pill);
+
+        row.appendChild(flightField.el);
+        row.appendChild(placeField.el);
+        row.appendChild(timeField.el);
+        row.appendChild(status);
+
+        row._fields = { flight: flightField, place: placeField, time: timeField };
+        row._pill = pill;
+
+        row.addEventListener("click", () => toggleDetail(id, row));
+        return row;
+      }
+
+      function setPill(pill, status) {
+        if (pill.textContent !== status.text) pill.textContent = status.text;
+        const cls = "pill " + status.cls;
+        if (pill.className !== cls) pill.className = cls;
+      }
+
+      function renderSide(container, emptyEl, rows, force) {
+        emptyEl.style.display = rows.length ? "none" : "block";
+
+        const existing = new Map();
+        for (const child of Array.from(container.children)) {
+          existing.set(child.dataset.id, child);
+        }
+        const seen = new Set();
+
+        rows.forEach((row, idx) => {
+          seen.add(row.id);
+          let el = existing.get(row.id);
+          const isNew = !el;
+          if (isNew) {
+            el = createRow(row.id, container.id === "arrivals" ? "arr" : "dep");
+            container.appendChild(el);
+          }
+          // New rows always animate from blank; existing rows flutter on force.
+          const doForce = force && !isNew;
+          const baseDelay = doForce ? idx * ROW_STAGGER_MS : 0;
+          el._fields.flight.set(row.flight, doForce, baseDelay);
+          el._fields.place.set(row.place, doForce, baseDelay);
+          el._fields.time.set(row.time, doForce, baseDelay);
+          setPill(el._pill, row.status);
+        });
+
+        // remove rows no longer present
+        existing.forEach((el, id) => {
+          if (!seen.has(id)) el.remove();
+        });
+
+        // reorder to match desired order
+        rows.forEach((row) => {
+          const el = container.querySelector(
+            '[data-id="' + cssEscape(row.id) + '"]'
+          );
+          if (el) container.appendChild(el);
+        });
+      }
+
+      function cssEscape(s) {
+        if (window.CSS && CSS.escape) return CSS.escape(s);
+        return String(s).replace(/["\\\]]/g, "\\$&");
+      }
+
+      // ---------- Notice ----------
+      function showNotice(msg, banner) {
+        els.notice.textContent = msg;
+        els.notice.className = "notice show" + (banner ? " banner" : "");
+      }
+      function clearNotice() {
+        els.notice.className = "notice";
+      }
+
+      // ---------- Clock & timestamp ----------
+      function tickClock() {
+        els.clock.textContent = new Date().toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        });
+      }
+      setInterval(tickClock, 1000);
+      tickClock();
+
+      function setUpdatedNow() {
+        els.updated.textContent = new Date().toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: false,
+        });
+      }
+
+      // ---------- Data fetching (manual refresh) ----------
+      let hasKey = true;
+      let pullCount = 0;
+      let lastPullAt = 0;
+      let isRefreshing = false;
+
+      async function poll() {
+        if (!hasKey) return;
+        try {
+          const r = await fetch(
+            "/api/flights?airport=" + encodeURIComponent(settings.airport)
+          );
+          const data = await r.json();
+          if (!r.ok) {
+            showNotice(data.message || "Could not load flights.", true);
+            return;
+          }
+          clearNotice();
+          // First successful render seats the rows; every later refresh flutters
+          // the whole board to confirm fresh data arrived.
+          const force = pullCount > 0;
+          renderSide(
+            els.arrivals,
+            els.arrivalsEmpty,
+            buildRows(data, "arr"),
+            force
+          );
+          renderSide(
+            els.departures,
+            els.departuresEmpty,
+            buildRows(data, "dep"),
+            force
+          );
+          pullCount++;
+          lastPullAt = Date.now();
+          syncDetail();
+          setUpdatedNow();
+        } catch (e) {
+          showNotice("Network error reaching the server.", true);
+        }
+      }
+
+      // Manual refresh, guarded so a double-tap can't fire two API calls.
+      async function refresh() {
+        if (!hasKey || isRefreshing) return;
+        isRefreshing = true;
+        els.refreshBtn.disabled = true;
+        els.refreshBtn.textContent = "Refreshing\u2026";
+        try {
+          await poll();
+        } finally {
+          isRefreshing = false;
+          els.refreshBtn.disabled = false;
+          els.refreshBtn.textContent = "Refresh";
+        }
+      }
+
+      // Count-up "time since last pull"; turns amber once data is stale.
+      function formatAgo(seconds) {
+        if (seconds < 60) return seconds + "s ago";
+        const m = Math.floor(seconds / 60);
+        const s = seconds % 60;
+        if (m < 60) return m + "m " + s + "s ago";
+        const h = Math.floor(m / 60);
+        return h + "h " + (m % 60) + "m ago";
+      }
+      setInterval(() => {
+        if (!lastPullAt) {
+          els.ago.textContent = hasKey ? "not yet updated" : "\u2014";
+          els.ago.classList.remove("stale");
+          return;
+        }
+        const secs = Math.round((Date.now() - lastPullAt) / 1000);
+        els.ago.textContent = "updated " + formatAgo(secs);
+        els.ago.classList.toggle("stale", secs > 600);
+      }, 1000);
+
+      // ---------- Inline detail panel ----------
+      let detailOpen = false;
+      let selectedId = null;
+
+      function row(label, value) {
+        return (
+          '<div class="cell"><div class="k">' +
+          esc(label) +
+          '</div><div class="v">' +
+          esc(value || "--") +
+          "</div></div>"
+        );
+      }
+
+      function renderDetail(f, kind) {
+        const origin = f.origin || {};
+        const dest = f.destination || {};
+        const sched =
+          kind === "arr"
+            ? f.scheduled_in || f.scheduled_on
+            : f.scheduled_out || f.scheduled_off;
+        const est =
+          kind === "arr"
+            ? f.estimated_in || f.estimated_on
+            : f.estimated_out || f.estimated_off;
+        const actual =
+          kind === "arr"
+            ? f.actual_in || f.actual_on
+            : f.actual_out || f.actual_off;
+
+        const status = deriveStatus(f, kind);
+        els.detailFlight.textContent = ident(f);
+        els.detailOperator.textContent =
+          (f.operator_iata || f.operator || f.operator_icao || "") +
+          (f.flight_number ? "  #" + f.flight_number : "");
+
+        const pos = f.last_position;
+        const airborne =
+          pos && !(f.actual_in || f.actual_on) && (f.actual_out || f.actual_off);
+
+        let html = "";
+
+        // Route (origin above, destination below)
+        html +=
+          '<div class="detail-section route">' +
+          "<h3>" +
+          (kind === "arr" ? "Inbound" : "Outbound") +
+          "</h3>" +
+          '<div class="ap"><div class="code">' +
+          esc(airportCode(origin)) +
+          '</div><div class="name">' +
+          esc(origin.name || "Origin unknown") +
+          '</div><div class="name" id="originLoc">' +
+          esc(origin.city || "") +
+          "</div></div>" +
+          '<div class="arrow">&darr;</div>' +
+          '<div class="ap"><div class="code">' +
+          esc(airportCode(dest)) +
+          '</div><div class="name">' +
+          esc(dest.name || "Destination unknown") +
+          '</div><div class="name" id="destLoc">' +
+          esc(dest.city || "") +
+          "</div></div>" +
+          "</div>";
+
+        // Status + aircraft
+        const acDesc = aircraftDescription(f.aircraft_type);
+        const acCell =
+          '<div class="cell"><div class="k">Aircraft Type</div><div class="v">' +
+          esc(f.aircraft_type || "--") +
+          "</div>" +
+          (acDesc ? '<div class="actype-desc">' + esc(acDesc) + "</div>" : "") +
+          "</div>";
+        html +=
+          '<div class="detail-section"><h3>Flight</h3><div class="kv">' +
+          row("Status", status.text) +
+          row("Flight", ident(f)) +
+          acCell +
+          row("Registration", f.registration) +
+          row("Operator", f.operator_iata || f.operator || f.operator_icao) +
+          row("Route Dist.", f.route_distance ? f.route_distance + " mi" : null) +
+          "</div></div>";
+
+        // Times
+        html +=
+          '<div class="detail-section"><h3>Times</h3><div class="kv">' +
+          row("Scheduled", fmtDateTime(sched)) +
+          row("Estimated", fmtDateTime(est)) +
+          row("Actual", fmtDateTime(actual)) +
+          row(
+            "Gate Dep / Arr",
+            kind === "arr"
+              ? fmtTime(f.scheduled_in)
+              : fmtTime(f.scheduled_out)
+          ) +
+          "</div></div>";
+
+        // Live position
+        if (airborne) {
+          html +=
+            '<div class="live"><h3><span class="pulse"></span>Airborne</h3><div class="kv">' +
+            row(
+              "Altitude",
+              pos.altitude != null ? pos.altitude * 100 + " ft" : null
+            ) +
+            row(
+              "Groundspeed",
+              pos.groundspeed != null ? pos.groundspeed + " kts" : null
+            ) +
+            row("Heading", pos.heading != null ? pos.heading + "\u00b0" : null) +
+            row(
+              "Position",
+              pos.latitude != null
+                ? pos.latitude.toFixed(3) + ", " + pos.longitude.toFixed(3)
+                : null
+            ) +
+            "</div></div>";
+        }
+
+        els.detailBody.innerHTML = html;
+
+        // Enrich the route with state/country once the lookup resolves.
+        loadAirportLocation(origin, "originLoc");
+        loadAirportLocation(dest, "destLoc");
+      }
+
+      function selectedRow() {
+        if (!selectedId) return null;
+        return document.querySelector(
+          '.frow[data-id="' + cssEscape(selectedId) + '"]'
+        );
+      }
+
+      function markSelected() {
+        document
+          .querySelectorAll(".frow.selected")
+          .forEach((e) => e.classList.remove("selected"));
+        const el = selectedRow();
+        if (el) el.classList.add("selected");
+      }
+
+      // Point the caret up at the horizontal center of the selected row.
+      function positionCaret(rowEl) {
+        if (!rowEl) return;
+        const dr = els.detail.getBoundingClientRect();
+        const rr = rowEl.getBoundingClientRect();
+        let x = rr.left + rr.width / 2 - dr.left;
+        x = Math.max(22, Math.min(dr.width - 22, x));
+        els.detailCaret.style.left = x + "px";
+      }
+
+      function toggleDetail(id, rowEl) {
+        if (selectedId === id && detailOpen) {
+          closeDetail();
+          return;
+        }
+        selectedId = id;
+        openDetail(id);
+      }
+
+      async function openDetail(id) {
+        const cached = flightCache.get(id);
+        if (!cached) return;
+        markSelected();
+        renderDetail(cached.raw, cached.kind);
+        els.detail.classList.toggle("arr", cached.kind === "arr");
+        els.detail.classList.toggle("dep", cached.kind === "dep");
+        els.detail.classList.add("open");
+        detailOpen = true;
+        requestAnimationFrame(() => positionCaret(selectedRow()));
+
+        // One on-demand call for richer / live detail.
+        const loading = document.createElement("div");
+        loading.className = "detail-loading";
+        loading.textContent = "Refreshing live detail\u2026";
+        els.detailBody.appendChild(loading);
+        try {
+          const r = await fetch("/api/flight/" + encodeURIComponent(id));
+          if (r.ok) {
+            const data = await r.json();
+            const fresh =
+              data.flights && data.flights.length ? data.flights[0] : null;
+            if (fresh && detailOpen && selectedId === id) {
+              flightCache.set(id, { raw: fresh, kind: cached.kind });
+              renderDetail(fresh, cached.kind);
+              positionCaret(selectedRow());
+            } else {
+              loading.remove();
+            }
+          } else {
+            loading.remove();
+          }
+        } catch {
+          loading.remove();
+        }
+      }
+
+      function closeDetail() {
+        els.detail.classList.remove("open");
+        detailOpen = false;
+        selectedId = null;
+        document
+          .querySelectorAll(".frow.selected")
+          .forEach((e) => e.classList.remove("selected"));
+      }
+
+      // Keep the open panel in sync after each poll re-render.
+      function syncDetail() {
+        if (!detailOpen || !selectedId) return;
+        const el = selectedRow();
+        if (!el) {
+          closeDetail();
+          return;
+        }
+        el.classList.add("selected");
+        const cached = flightCache.get(selectedId);
+        if (cached) renderDetail(cached.raw, cached.kind);
+        positionCaret(el);
+      }
+
+      els.detailClose.addEventListener("click", closeDetail);
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && detailOpen) closeDetail();
+      });
+      window.addEventListener("resize", () => {
+        if (detailOpen) positionCaret(selectedRow());
+      });
+
+      // ---------- Refresh ----------
+      els.refreshBtn.addEventListener("click", refresh);
+      document.addEventListener("keydown", (e) => {
+        // "r" refreshes, unless typing in an input.
+        if (
+          (e.key === "r" || e.key === "R") &&
+          !e.metaKey &&
+          !e.ctrlKey &&
+          e.target.tagName !== "INPUT"
+        ) {
+          refresh();
+        }
+      });
+
+      // ---------- Settings interactions ----------
+      els.collapseBtn.addEventListener("click", () => {
+        const collapsed = els.settings.classList.toggle("collapsed");
+        els.collapseBtn.textContent = collapsed ? "Settings" : "Hide";
+      });
+
+      els.applyBtn.addEventListener("click", () => {
+        const airport = (els.airport.value || "KTVL")
+          .toUpperCase()
+          .replace(/[^A-Z0-9]/g, "");
+        settings = { airport: airport || "KTVL" };
+        els.airport.value = settings.airport;
+        els.airportCodeLabel.innerHTML =
+          settings.airport + " &middot; Departures &amp; Arrivals";
+        saveSettings(settings);
+        // clear board so the new airport flips in fresh
+        closeDetail();
+        els.arrivals.innerHTML = "";
+        els.departures.innerHTML = "";
+        flightCache.clear();
+        pullCount = 0;
+        lastPullAt = 0;
+        refresh();
+      });
+
+      // ---------- Boot ----------
+      async function init() {
+        try {
+          const r = await fetch("/api/config");
+          const cfg = await r.json();
+          hasKey = Boolean(cfg.hasKey);
+        } catch {
+          hasKey = false;
+        }
+
+        if (!hasKey) {
+          els.refreshBtn.disabled = true;
+          showNotice(
+            "No AeroAPI key configured. Add AEROAPI_KEY to your .env file and restart the server.",
+            true
+          );
+          return;
+        }
+        // One pull on load; after that it's manual via the Refresh button.
+        refresh();
+      }
+
+      init();
+    </script>
+  </body>
+</html>

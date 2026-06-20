@@ -114,6 +114,72 @@ app.get("/api/airport/:id", async (req, res) => {
   res.status(result.status).json(result.body);
 });
 
+// Representative aircraft-type photo from the unofficial JetPhotos worker.
+// Best-effort enrichment: a genuine failure (network, timeout, bad status)
+// resolves to { imageUrl: null, error: true } so the client can log it and
+// show an error state, while a clean "no match" resolves to { imageUrl: null }
+// so the client shows a friendly "no photo found" message instead. Only
+// successful lookups and clean no-matches are cached; errors stay uncached so
+// a flaky worker gets retried next time.
+const JETPHOTOS_WORKER = "https://jp.rewis.workers.dev/";
+const photoCache = new Map();
+
+app.get("/api/photo", async (req, res) => {
+  const q = String(req.query.q || "").trim();
+  if (!q) {
+    res.json({ imageUrl: null });
+    return;
+  }
+
+  if (photoCache.has(q)) {
+    res.json(photoCache.get(q));
+    return;
+  }
+
+  const empty = { imageUrl: null };
+  const url =
+    `${JETPHOTOS_WORKER}?page=1&sort-order=1&keywords=${encodeURIComponent(q)}` +
+    `&keywords-type=aircraft&keywords-contain=3`;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  try {
+    const upstream = await fetch(url, {
+      signal: controller.signal,
+      headers: { Accept: "application/json" },
+    });
+    if (!upstream.ok) {
+      console.warn(`[photo] worker responded ${upstream.status} for "${q}"`);
+      res.json({ imageUrl: null, error: true });
+      return;
+    }
+    const data = await upstream.json();
+    const photo =
+      data && Array.isArray(data.photos) && data.photos.length
+        ? data.photos[0]
+        : null;
+    const result = photo && photo.imageUrl
+      ? {
+          imageUrl: photo.imageUrl,
+          link: photo.photoPageUrl || photo.photographerUrl || null,
+          photographer: photo.photographer || null,
+          aircraftType: photo.aircraftType || null,
+        }
+      : empty;
+    photoCache.set(q, result);
+    res.json(result);
+  } catch (err) {
+    const reason =
+      err && err.name === "AbortError"
+        ? "timed out"
+        : String((err && err.message) || err);
+    console.warn(`[photo] lookup failed for "${q}": ${reason}`);
+    res.json({ imageUrl: null, error: true });
+  } finally {
+    clearTimeout(timeout);
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`TVL Split Flap Board running at http://localhost:${PORT}`);
   if (!AEROAPI_KEY) {

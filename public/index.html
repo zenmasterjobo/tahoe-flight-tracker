@@ -607,6 +607,59 @@
         opacity: 0.85;
         margin-top: 5px;
       }
+      .ac-photo {
+        margin-top: 6px;
+      }
+      .ac-photo img {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        height: auto;
+        border-radius: 8px;
+        border: 1px solid rgba(0, 0, 0, 0.35);
+      }
+      .ac-photo .credit {
+        display: block;
+        font-family: "Oswald", sans-serif;
+        font-size: 11px;
+        color: var(--sand);
+        opacity: 0.7;
+        margin-top: 4px;
+        text-decoration: none;
+      }
+      a.ac-photo .credit:hover,
+      .ac-photo a.credit:hover {
+        opacity: 0.95;
+        text-decoration: underline;
+      }
+      .ac-photo-status {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-family: "Oswald", sans-serif;
+        font-size: 12px;
+        color: var(--sand);
+        opacity: 0.8;
+        margin-top: 5px;
+      }
+      .ac-photo-status.err {
+        color: var(--orange);
+        opacity: 0.95;
+      }
+      .ac-spinner {
+        flex: none;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        border: 2px solid rgba(216, 201, 168, 0.3);
+        border-top-color: var(--sand);
+        animation: acSpin 0.7s linear infinite;
+      }
+      @keyframes acSpin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
 
       .live {
         background: rgba(47, 125, 119, 0.12);
@@ -952,6 +1005,16 @@
         return AIRCRAFT_TYPES[String(code).toUpperCase().trim()] || null;
       }
 
+      // Turns an ICAO type code into a JetPhotos search keyword by taking the
+      // model name portion of its description (the text before " - "), e.g.
+      // "CL35" -> "Bombardier Challenger 350". Returns null for unknown codes
+      // so we simply skip the photo lookup and keep the text description.
+      function aircraftSearchTerm(code) {
+        const desc = aircraftDescription(code);
+        if (!desc) return null;
+        return desc.split(" - ")[0].trim() || null;
+      }
+
       /**
        * A Field is a fixed-width row of split-flap tiles.
        *
@@ -1086,6 +1149,39 @@
       const FIELD_WIDTHS = W;
       const flightCache = new Map(); // fa_flight_id -> { raw, kind }
       const airportInfoCache = new Map(); // code -> Promise<airport info | null>
+      const aircraftPhotoCache = new Map(); // search term -> Promise<{ imageUrl, ... }>
+
+      // Fetch a representative type photo once per search term, then cache it.
+      // Always resolves (never rejects) so callers can rely on a clean fallback.
+      // Successful and "no match" results are cached; errors are evicted so a
+      // later open retries instead of being stuck on a transient failure.
+      function getAircraftPhoto(term) {
+        if (!term) return Promise.resolve({ imageUrl: null });
+        if (aircraftPhotoCache.has(term)) return aircraftPhotoCache.get(term);
+        const p = (async () => {
+          try {
+            const r = await fetch("/api/photo?q=" + encodeURIComponent(term));
+            if (!r.ok) {
+              console.error(
+                "Aircraft photo request failed (" + r.status + ") for " + term
+              );
+              aircraftPhotoCache.delete(term);
+              return { imageUrl: null, error: true };
+            }
+            const data = await r.json();
+            // The proxy reports upstream trouble with an `error` flag; don't
+            // cache those so we can retry the worker on the next open.
+            if (data && data.error) aircraftPhotoCache.delete(term);
+            return data;
+          } catch (err) {
+            console.error("Aircraft photo request errored for " + term, err);
+            aircraftPhotoCache.delete(term);
+            return { imageUrl: null, error: true };
+          }
+        })();
+        aircraftPhotoCache.set(term, p);
+        return p;
+      }
 
       // Fetch static airport info (state/country) once per code, then cache it.
       function getAirportInfo(code) {
@@ -1537,12 +1633,11 @@
           "</div>";
 
         // Status + aircraft
-        const acDesc = aircraftDescription(f.aircraft_type);
         const acCell =
           '<div class="cell"><div class="k">Aircraft Type</div><div class="v">' +
           esc(f.aircraft_type || "--") +
           "</div>" +
-          (acDesc ? '<div class="actype-desc">' + esc(acDesc) + "</div>" : "") +
+          '<div class="ac-photo" id="acPhoto"></div>' +
           "</div>";
         html +=
           '<div class="detail-section"><h3>Flight</h3><div class="kv">' +
@@ -1595,6 +1690,81 @@
         // Enrich the route with state/country once the lookup resolves.
         loadAirportLocation(origin, "originLoc");
         loadAirportLocation(dest, "destLoc");
+
+        // Show a representative type photo (with a loader while it fetches,
+        // and a friendly message if there isn't one).
+        loadAircraftPhoto(f.aircraft_type, selectedId);
+      }
+
+      // Renders a status line, optionally followed by the plain-English type
+      // description so it stays visible when there's no photo.
+      function photoStatus(text, isError, desc) {
+        return (
+          '<div class="ac-photo-status' +
+          (isError ? " err" : "") +
+          '">' +
+          esc(text) +
+          "</div>" +
+          (desc ? '<div class="actype-desc">' + esc(desc) + "</div>" : "")
+        );
+      }
+
+      // Fills the #acPhoto placeholder: a spinner while fetching, then the
+      // type photo, or a friendly message (with the description) when there's
+      // no match / an error.
+      function loadAircraftPhoto(code, id) {
+        const box = document.getElementById("acPhoto");
+        if (!box) return;
+
+        const desc = aircraftDescription(code);
+        const term = aircraftSearchTerm(code);
+        if (!term) {
+          // Unknown type code, so there's nothing to search for.
+          box.innerHTML = photoStatus("No photo found", false, desc);
+          return;
+        }
+
+        box.innerHTML =
+          '<div class="ac-photo-status"><span class="ac-spinner"></span>' +
+          "Loading photo\u2026</div>";
+
+        getAircraftPhoto(term).then((photo) => {
+          if (!detailOpen || selectedId !== id) return;
+          const target = document.getElementById("acPhoto");
+          if (!target) return;
+
+          if (!photo || !photo.imageUrl) {
+            target.innerHTML = photo && photo.error
+              ? photoStatus("Couldn\u2019t load photo", true, desc)
+              : photoStatus("No photo found", false, desc);
+            return;
+          }
+
+          const img = document.createElement("img");
+          img.src = photo.imageUrl;
+          img.alt = (photo.aircraftType || term) + " photo";
+          img.loading = "lazy";
+          // A broken CDN link is treated as "no photo".
+          img.onerror = () => {
+            console.warn("Aircraft photo image failed to load:", photo.imageUrl);
+            target.innerHTML = photoStatus("No photo found", false, desc);
+          };
+
+          target.innerHTML = "";
+          target.appendChild(img);
+
+          if (photo.photographer) {
+            const credit = document.createElement(photo.link ? "a" : "div");
+            credit.className = "credit";
+            credit.textContent = "Photo: " + photo.photographer;
+            if (photo.link) {
+              credit.href = photo.link;
+              credit.target = "_blank";
+              credit.rel = "noopener noreferrer";
+            }
+            target.appendChild(credit);
+          }
+        });
       }
 
       function selectedRow() {

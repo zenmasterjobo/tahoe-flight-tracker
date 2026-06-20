@@ -22,7 +22,10 @@ screen in the background of a gathering.
 - Manual refresh: one pull on load, then a **Refresh** button (or press `r`)
   whenever you want fresh data — friendly to the free AeroAPI quota.
 - A count-up "updated Ns ago" indicator that goes amber once data is stale.
-- Collapsible settings bar to change the airport.
+- A clean footer holds the airport selector and refresh controls, blended into
+  the board; the only thing up top is the live clock.
+- On phones, a centered segmented toggle switches between the Arrivals and
+  Departures lists (a pure view change — it never re-hits the API).
 
 ## Setup
 
@@ -58,8 +61,9 @@ The selected airport is saved to your browser's `localStorage`.
 ## Refreshing data
 
 The board pulls once when the page loads. After that, fetch fresh data on
-demand with the **Refresh** button in the board header (or press `r`). This
-keeps API usage fully under your control — handy on the free / hobby plan,
+demand with the **Refresh** button in the board footer (or press `r`). Change
+the airport in the same footer (type an ICAO code and press Enter or **Set**).
+This keeps API usage fully under your control — handy on the free / hobby plan,
 which is rate-limited.
 
 ## Notes on the AeroAPI
